@@ -20,6 +20,31 @@ tercatat benar sebagai provider `opencode`, dan pemetaan event → state ada
 di adaptor server (`server/adapters/opencode/`). Kontrak payload lengkapnya
 ada di [`docs/opencode-integration.md`](../docs/opencode-integration.md).
 
+## Cara cepat (launcher PowerShell, Windows)
+
+Satu perintah menyalakan ketiganya (Agent Office :4317, `opencode serve`
+:4096, dan bridge) — password server dibaca otomatis dari log lokalnya dan
+tidak pernah dicetak:
+
+```powershell
+# Nyalakan stack, lalu langsung buka TUI untuk memberi perintah:
+powershell -ExecutionPolicy Bypass -File .\opencode-bridge\start-stack.ps1 -Tui
+
+# Tanpa TUI (stack tetap jalan di background, kantor dibuka di browser):
+powershell -ExecutionPolicy Bypass -File .\opencode-bridge\start-stack.ps1
+
+# Matikan stacknya rapi (log berisi password ikut dihapus):
+powershell -ExecutionPolicy Bypass -File .\opencode-bridge\start-stack.ps1 -Stop
+```
+
+Opsi lain: `-NoBrowser` (jangan buka halaman kantor otomatis) dan `-DryRun`
+(cek kesiapan + tampilkan rencana tanpa menyalakan apa pun). Log dan file
+state PID launcher ada di `%TEMP%\agent-office-stack\`. Launcher hanya
+mematikan proses yang ia nyalakan sendiri pada mode `-Stop`.
+
+Cara manual tiga terminal di bawah tetap didukung bila kamu ingin melihat
+output tiap proses secara terpisah.
+
 ## Prasyarat
 
 - Node.js ≥ 20.19 (sama seperti repo ini; bridge memakai `fetch` bawaan).
