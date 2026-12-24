@@ -31,7 +31,7 @@ Demo mode replaces the hook + service half with an in-browser simulator that fee
 | Paths & config | `scripts/lib/paths.mjs` | Data dir (`$AGENT_OFFICE_HOME` or `~/.agent-office-3d`), `config.json` with port + random token, port override. Also read (never created) by `vite.config.ts` so the dev proxy targets the same port. |
 | Pre-flight checks | `scripts/lib/preflight.mjs` | Missing dependencies, "is the port free?", "is it Agent Office answering?" — used by setup/start/dev and the service CLI for clear messages. |
 | Local service | `server/app.ts`, `server/index.ts`, `server/core/*` | `node:http` + `ws`. Ingest endpoint, health/state endpoints, static file server for `dist/`, WebSocket hub, security checks, body limits, rate limiting. Bundled to `dist-server/server.mjs` with esbuild. |
-| Adapters | `server/adapters/*` | Convert provider payloads to `NormalizedEvent`s. Claude Code is implemented; Codex, OpenCode, Gemini CLI and OpenClaw are registered stubs. See [adapters.md](adapters.md). |
+| Adapters | `server/adapters/*` | Convert provider payloads to `NormalizedEvent`s. Claude Code and OpenCode are implemented; Codex, Gemini CLI and OpenClaw are registered stubs. See [adapters.md](adapters.md). |
 | Protocol | `shared/protocol.ts` | `NormalizedEvent`, `AgentSnapshot`, `ActivityEntry`, WebSocket `ServerMessage` / `ClientMessage`, constants. No Node or DOM APIs. |
 | Engine | `shared/engine.ts` | Pure, deterministic state machine: `ingest(event)`, `tick(now)`, `snapshot()`, `subscribe(change)`. Assigns desks, names, colors; derives states; keeps activity. |
 | Data sources | `src/data/*` | `useDataSource('live' \| 'demo')`: WebSocket client with reconnect, or the demo simulator. |
@@ -117,6 +117,7 @@ forces demo mode, hides live-only actions and never opens a WebSocket. Routing u
 ```
 agent-office-3d/
 ├─ integrations/claude-code/hook.mjs   hook script copied to ~/.agent-office-3d/bin/
+├─ integrations/opencode/bridge.mjs    OpenCode v2 SSE bridge (POST /api/events/opencode)
 ├─ server/                             local service (TypeScript, bundled with esbuild)
 │  ├─ adapters/                        provider adapters + registry
 │  └─ core/                            security, body, rate limit, static, ws hub, log

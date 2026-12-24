@@ -82,12 +82,13 @@ isometric office, so you can tell at a glance.
 - **Demo mode** — a fully client-side simulator, always labeled
   **“DEMO MODE — SIMULATED DATA”**. The hosted site runs demo mode only.
 - **English and Português (BR)** across the whole interface.
-- **Provider-agnostic core** — a small adapter interface; Codex, OpenCode, Gemini CLI and
-  OpenClaw adapters are on the roadmap.
+- **Provider-agnostic core** — a small adapter interface; Claude Code and OpenCode adapters
+  are included, and Codex, Gemini CLI and OpenClaw adapters are on the roadmap.
 
 ## Quick start
 
-Requirements: **Node.js >= 20.19**, **Git**, and **Claude Code >= 2.1** for live mode
+Requirements: **Node.js >= 20.19**, **Git**, and **Claude Code >= 2.1** or **OpenCode v2**
+(see `docs/opencode-integration.md`) for live mode
 (demo mode needs nothing but a browser with WebGL). Running the test suite (`npm test`,
 `npm run check`) needs **Node.js 22.22.2+ or 24.15+**.
 

@@ -2,9 +2,8 @@
 
 Agent Office 3D is provider-agnostic: the office only understands `NormalizedEvent`s
 ([`shared/protocol.ts`](../shared/protocol.ts)). An **adapter** converts what a provider's
-integration POSTs to the local service into those events. Claude Code is the first (and, in v0.1,
-the only implemented) adapter; Codex, OpenCode, Gemini CLI and OpenClaw are registered as planned
-stubs.
+integration POSTs to the local service into those events. Claude Code and OpenCode are
+implemented adapters; Codex, Gemini CLI and OpenClaw are registered as planned stubs.
 
 ## Contract
 
@@ -69,6 +68,17 @@ Registry ([`server/adapters/index.ts`](../server/adapters/index.ts)):
 - Tests: `tests/claude-adapter.test.ts` (validation, mapping, privacy, replay of a real captured
   session), `tests/hook-script.test.ts` (spawned hook + end-to-end), `tests/installer.test.ts`.
 - Docs: [claude-code-integration.md](claude-code-integration.md).
+
+## The OpenCode adapter
+
+- Integration: [`integrations/opencode/bridge.mjs`](../integrations/opencode/bridge.mjs) —
+  standalone SSE subscriber for the OpenCode v2 `/api/event` stream; whitelists fields,
+  enriches each payload with observed session context (parent, cwd, model, tool names),
+  categorizes errors locally, and POSTs to `/api/events/opencode`.
+- Adapter: [`server/adapters/opencode/normalize.ts`](../server/adapters/opencode/normalize.ts).
+- Tests: `tests/opencode-adapter.test.ts` (validation, mapping, privacy, replay of a
+  captured-shape session in `tests/fixtures/opencode-session.jsonl`).
+- Docs: [opencode-integration.md](opencode-integration.md).
 
 Sanitized payload fields (what the simulator `scripts/simulate-events.mjs` also emits):
 `hook_event_name`, `session_id`, `cwd`, `agent_id`, `agent_type`, `tool_name`, `tool_use_id`,

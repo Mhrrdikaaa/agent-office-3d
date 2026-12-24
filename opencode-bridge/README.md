@@ -1,19 +1,24 @@
-# OpenCode bridge (Jalur A) — Agent Office 3D
+# OpenCode bridge — Agent Office 3D (Jalur B, adaptor resmi)
 
-Skrip jembatan satu file, tanpa dependensi tambahan:
+Skrip jembatan satu file, tanpa dependensi tambahan. Ini adalah integrasi
+resmi OpenCode: canonical-nya sekarang ada di
+[`integrations/opencode/bridge.mjs`](../integrations/opencode/bridge.mjs);
+file `opencode-bridge/bridge.mjs` di folder ini hanyalah shim yang menjalankan
+file yang sama, supaya perintah Jalur A lama tetap bekerja.
 
 ```
 OpenCode (opencode serve, :4096)
   └─ GET /api/event  (SSE, event asli V2)
-       └─ opencode-bridge/bridge.mjs   (filter + petakan + whitelist)
-            └─ POST /api/events/claude-code  (payload ala hook Claude Code)
-                 └─ Agent Office 3D (:4317) → karakter di kantor
+       └─ integrations/opencode/bridge.mjs  (whitelist + konteks sesi)
+            └─ POST /api/events/opencode  (payload native yang sudah dibersihkan)
+                 └─ adaptor opencode (server) → NormalizedEvent
+                      └─ Agent Office 3D (:4317) → karakter di kantor
 ```
 
-Jalur A sengaja memakai endpoint adaptor Claude Code yang sudah ada, jadi
-server Agent Office tidak perlu diubah. Karena itu sesi OpenCode tercatat
-sebagai provider `claude-code`. Adaptor resmi `opencode` (Jalur B) adalah
-pekerjaan terpisah dan hanya dikerjakan setelah disetujui.
+Berbeda dengan Jalur A yang meniru payload hook Claude Code, sesi di sini
+tercatat benar sebagai provider `opencode`, dan pemetaan event → state ada
+di adaptor server (`server/adapters/opencode/`). Kontrak payload lengkapnya
+ada di [`docs/opencode-integration.md`](../docs/opencode-integration.md).
 
 ## Prasyarat
 
@@ -50,71 +55,78 @@ Terminal 3 — bridge (PowerShell):
 
 ```powershell
 $env:OPENCODE_SERVER_PASSWORD = "<password dari output opencode serve>"
-node opencode-bridge/bridge.mjs
+node integrations/opencode/bridge.mjs
 ```
 
 Terminal 3 — bash/zsh:
 
 ```sh
-OPENCODE_SERVER_PASSWORD="<password>" node opencode-bridge/bridge.mjs
+OPENCODE_SERVER_PASSWORD="<password>" node integrations/opencode/bridge.mjs
 ```
+
+Perintah lama `node opencode-bridge/bridge.mjs` tetap bisa dipakai (shim).
 
 Lalu jalankan tugas di OpenCode seperti biasa (TUI, `opencode run`, atau
 client lain yang terhubung ke server yang sama). Satu sesi OpenCode menjadi
 satu karakter; subagent (sesi anak dengan `parentID`) menjadi subagent yang
 tertaut ke sesi induknya. Hentikan bridge dengan `Ctrl+C` — bridge akan
-menandai sesi yang masih dikenal sebagai *disconnected* sebelum keluar.
+mengirim `session.deleted` untuk sesi yang masih dikenal (anak lebih dulu)
+sebelum keluar.
 
 Bridge tetap berjalan saat OpenCode belum menyala: ia mencoba menyambung
 ulang ke `/api/event` tiap beberapa detik. Ia juga tidak ikut berhenti saat
 Agent Office belum jalan; event yang gagal dikirim hanya dicatat singkat di
-log (stderr, tanpa isi payload).
+log (stderr, tanpa isi payload). Catatan: bridge Jalur B membutuhkan server
+Agent Office dari repo ini yang sudah berisi adaptor `opencode`; melawan
+server lama tanpa adaptor, POST akan membalas HTTP 404.
 
-## Pemetaan event
+## Pemetaan event (di adaptor server)
 
-| Event OpenCode (V2) | Dikirim bridge sebagai | State di kantor |
+| Event OpenCode (V2) | Normalized event | State di kantor |
 | --- | --- | --- |
-| `session.created` (utama) | `SessionStart` | available |
-| `session.created` dengan `parentID` | `SubagentStart` | subagent muncul |
-| `session.execution.started` / `session.step.started` (pertama per eksekusi) | `UserPromptSubmit` | working |
-| `session.tool.input.started` | `PreToolUse` (`tool_name` saja) | working |
-| `session.tool.success` | `PostToolUse` | working |
-| `session.tool.failed` | `PostToolUseFailure` + `error_kind` terkategori | badge gagal (bukan state error) |
-| `session.execution.succeeded`, `session.step.ended` (`finish=stop`), `session.idle` | `Stop` / `SubagentStop` | done (deduplikasi per eksekusi) |
-| `session.execution.failed` | `StopFailure` + `error_kind` terkategori | error |
-| `session.execution.interrupted` (`user`/`inactivity`) | `Stop` / `SubagentStop` | done |
-| `session.execution.interrupted` (`shutdown`) | `SessionEnd` / `SubagentStop` | disconnected |
-| `session.execution.interrupted` (`superseded`) | — (diabaikan, eksekusi baru mengambil alih) | tetap |
-| `permission.asked` | `PermissionRequest` (+ `tool_name` dari `action`) | waiting |
-| `permission.replied` dengan `reply: "reject"` | `PermissionDenied` | keluar dari waiting |
+| `session.created` (utama) | `session.start` | available |
+| `session.created` dengan `parentID` | `subagent.start` | subagent muncul (working) |
+| `session.execution.started` | `prompt.submit` | working |
+| `session.tool.input.started` | `tool.start` (`toolName` saja) | working |
+| `session.tool.success` | `tool.end` | working (keluar dari waiting bila perlu) |
+| `session.tool.failed` | `tool.error` + `error_kind` terkategori | badge gagal (bukan state error) |
+| `session.execution.succeeded` | `turn.stop` / `subagent.stop` | done (lalu available / pergi) |
+| `session.execution.failed` | `turn.error` + `error_kind` terkategori | error |
+| `session.execution.interrupted` (`user`/`inactivity`) | `turn.stop` / `subagent.stop` | done |
+| `session.execution.interrupted` (`shutdown`) | `session.end` / `subagent.stop` | disconnected |
+| `session.execution.interrupted` (`superseded`) | — (eksekusi baru mengambil alih) | tetap |
+| `permission.asked` | `permission.request` (+ notifikasi prompt pada induk bila subagent) | waiting |
+| `permission.replied` dengan `reply: "reject"` | `permission.denied` | keluar dari waiting (working) |
 | `permission.replied` dengan `reply: "once"/"always"` | — | kembali working lewat aktivitas tool/step berikutnya |
-| `session.compaction.started` | `PreCompact` | entri aktivitas |
-| `session.deleted` | `SessionEnd` / `SubagentStop` | disconnected, lalu hilang |
-| stream OpenCode putus / bridge di-`Ctrl+C` | `SessionEnd` untuk tiap sesi utama yang dikenal | disconnected |
+| `session.compaction.started` | `compact` | entri aktivitas |
+| `session.deleted` | `session.end` / `subagent.stop` | disconnected, lalu hilang |
+| stream OpenCode putus / bridge di-`Ctrl+C` | bridge mengirim `session.deleted` untuk tiap sesi yang dikenal | disconnected |
 
 Diabaikan dengan sengaja: isi teks (`session.text.*`, `session.reasoning.*`),
-`session.tool.input.ended` dan isi `input`/`content` tool, payload inbox
-(prompt pengguna), `session.instructions.updated`, `session.usage.updated`,
-`session.renamed`, `session.retry.scheduled`, dan semua event global
+`session.step.*` (kecuali dipakai cache model), `session.tool.input.ended`
+dan isi `input`/`content` tool, payload inbox (prompt pengguna),
+`session.instructions.updated`, `session.usage.updated`, `session.renamed`,
+`session.retry.scheduled`, `session.idle`, dan semua event global
 (`*.updated` lain, `server.connected`). Event juga tidak di-*replay*:
 bridge hanya melihat event yang lewat sejak ia terhubung.
 
 ## Privasi (whitelist)
 
-Yang boleh keluar dari bridge hanya metadata pendek berikut: nama event
-hasil pemetaan, `session_id`/`agent_id` yang sudah dibersihkan, `cwd` sesi
-(UI hanya menampilkan nama foldernya), `model`, nama tool, `tool_use_id`,
-kategori `error_kind`/`reason`, dan — khusus izin — kata `action` bila
-terbentuk seperti nama tool.
+Yang boleh keluar dari bridge hanya metadata pendek berikut: nama event,
+`sessionID`/`parentID`, `agentType` subagent, `cwd` sesi (UI hanya menampilkan
+nama foldernya), `model`, nama tool, `tool_use_id`, kategori
+`error_kind`/`reason`, dan — khusus izin — kata `action` bila terbentuk
+seperti nama tool.
 
 Tidak pernah diteruskan: teks prompt/pesan, isi `resources`/`message`/
 `source` pada `permission.asked`, argumen dan output tool, teks error
 mentah (bridge hanya mengklasifikasikannya secara lokal menjadi kategori
 seperti `timeout`, `rate_limit`, `permission`, `other`; untuk kegagalan
-tool, hasil klasifikasi juga bisa menandai `is_interrupt` bila pengguna
+tool, hasil klasifikasi juga bisa menandai `isInterrupt` bila pengguna
 yang membatalkan), serta judul sesi (`session.renamed` diabaikan karena
 judul otomatis dapat berasal dari prompt — nama karakter dibiarkan
-diberikan oleh engine Agent Office).
+diberikan oleh engine Agent Office). Adaptor server memvalidasi ulang
+semua field dengan aturan yang sama.
 
 ## Batasan v1
 
@@ -125,6 +137,5 @@ diberikan oleh engine Agent Office).
 - Form/pertanyaan interaktif OpenCode (`form.*`) belum dipetakan.
 - Persetujuan izin (`once`/`always`) tidak mengirim event khusus; kepulangan
   ke *working* bergantung pada event tool/step berikutnya.
-- Status `done` untuk sesi utama dibuat dari `execution.succeeded` /
-  `step.ended` (`finish=stop`) / `session.idle`, mana yang tiba dulu dalam
-  satu eksekusi.
+- Status `done` untuk sesi utama dibuat dari `execution.succeeded` (atau
+  `execution.interrupted` oleh pengguna/global), bukan dari `session.idle`.

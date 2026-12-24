@@ -730,6 +730,8 @@ function shortProvider(p: string): string {
   switch (p) {
     case 'claude-code':
       return 'cc';
+    case 'opencode':
+      return 'oc';
     case 'demo':
       return 'demo';
     default:
@@ -741,6 +743,8 @@ function defaultRole(p: string): string {
   switch (p) {
     case 'claude-code':
       return 'Claude Code';
+    case 'opencode':
+      return 'OpenCode';
     case 'demo':
       return 'Demo agent';
     default:

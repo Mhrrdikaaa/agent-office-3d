@@ -21,7 +21,6 @@ export function createStubAdapter(id: ProviderId, displayName: string): Provider
 
 export const plannedAdapters: readonly ProviderAdapter[] = [
   createStubAdapter('codex', 'OpenAI Codex CLI'),
-  createStubAdapter('opencode', 'OpenCode'),
   createStubAdapter('gemini-cli', 'Gemini CLI'),
   createStubAdapter('openclaw', 'OpenClaw'),
 ];

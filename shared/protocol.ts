@@ -13,7 +13,7 @@
 
 export const PROTOCOL_VERSION = 1;
 
-/** Providers. Only 'claude-code' is implemented in v0.1; the rest are reserved for future adapters. */
+/** Providers. 'claude-code' and 'opencode' are implemented; the rest are reserved for future adapters. */
 export type ProviderId = 'claude-code' | 'codex' | 'opencode' | 'gemini-cli' | 'openclaw' | 'demo';
 
 /**

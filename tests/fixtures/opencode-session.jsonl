@@ -1,0 +1,22 @@
+{"offsetMs":0,"evt":{"type":"session.created","data":{"sessionID":"ses_opencode00000001","slug":"happy-test","version":"2.2.6","projectID":"proj1","location":{"directory":"C:\\work\\demo-app","subpath":""},"title":"SECRET_TITLE_FROM_PROMPT"}}}
+{"offsetMs":100,"evt":{"type":"session.execution.started","data":{"sessionID":"ses_opencode00000001"}}}
+{"offsetMs":150,"evt":{"type":"session.instructions.updated","data":{"sessionID":"ses_opencode00000001","delta":{"core":{"environment":"SECRET_ENVIRONMENT"}}}}}
+{"offsetMs":200,"evt":{"type":"session.tool.input.started","data":{"sessionID":"ses_opencode00000001","assistantMessageID":"msg1","id":"call1","name":"read"}}}
+{"offsetMs":260,"evt":{"type":"session.tool.input.ended","data":{"sessionID":"ses_opencode00000001","assistantMessageID":"msg1","id":"call1","text":"SECRET_TOOL_INPUT"}}}
+{"offsetMs":300,"evt":{"type":"session.tool.called","data":{"sessionID":"ses_opencode00000001","assistantMessageID":"msg1","id":"call1","input":{"path":"SECRET_TOOL_PATH"},"executed":false}}}
+{"offsetMs":340,"evt":{"type":"session.tool.success","data":{"sessionID":"ses_opencode00000001","assistantMessageID":"msg1","id":"call1","content":[{"type":"text","text":"SECRET_TOOL_OUTPUT"}],"metadata":{"truncated":false},"executed":false}}}
+{"offsetMs":400,"evt":{"type":"session.tool.input.started","data":{"sessionID":"ses_opencode00000001","assistantMessageID":"msg2","id":"call2","name":"shell"}}}
+{"offsetMs":450,"evt":{"type":"permission.asked","data":{"id":"perm1","sessionID":"ses_opencode00000001","action":"shell","resources":["SECRET_RESOURCE"],"message":"SECRET_PERMISSION_MESSAGE","source":{"type":"tool","messageID":"msg2","id":"call2"},"save":[]}}}
+{"offsetMs":1400,"evt":{"type":"permission.replied","data":{"sessionID":"ses_opencode00000001","requestID":"perm1","reply":"reject"}}}
+{"offsetMs":1500,"evt":{"type":"session.tool.failed","data":{"sessionID":"ses_opencode00000001","assistantMessageID":"msg2","id":"call2","error":{"type":"PermissionError","message":"SECRET_ERROR_TEXT denied","status":403},"content":[{"type":"text","text":"SECRET_TOOL_OUTPUT"}],"executed":false}}}
+{"offsetMs":1600,"evt":{"type":"session.tool.input.started","data":{"sessionID":"ses_opencode00000001","assistantMessageID":"msg3","id":"call3","name":"subagent"}}}
+{"offsetMs":1700,"evt":{"type":"session.created","data":{"sessionID":"ses_opencode00000002","parentID":"ses_opencode00000001","slug":"jolly-test","version":"2.2.6","projectID":"proj1","location":{"directory":"C:\\work\\demo-app","subpath":""},"agent":"general-purpose","title":"SECRET_CHILD_TITLE"}}}
+{"offsetMs":1800,"evt":{"type":"session.execution.started","data":{"sessionID":"ses_opencode00000002"}}}
+{"offsetMs":1900,"evt":{"type":"session.tool.input.started","data":{"sessionID":"ses_opencode00000002","assistantMessageID":"msg4","id":"call4","name":"read"}}}
+{"offsetMs":2000,"evt":{"type":"session.tool.success","data":{"sessionID":"ses_opencode00000002","assistantMessageID":"msg4","id":"call4","content":[{"type":"text","text":"SECRET_CHILD_OUTPUT"}],"metadata":{"truncated":false},"executed":false}}}
+{"offsetMs":2100,"evt":{"type":"session.execution.succeeded","data":{"sessionID":"ses_opencode00000002"}}}
+{"offsetMs":2200,"evt":{"type":"session.tool.success","data":{"sessionID":"ses_opencode00000001","assistantMessageID":"msg3","id":"call3","content":[{"type":"text","text":"SECRET_SUBAGENT_OUTPUT"}],"metadata":{"truncated":false},"executed":false}}}
+{"offsetMs":2300,"evt":{"type":"session.text.delta","data":{"sessionID":"ses_opencode00000001","assistantMessageID":"msg5","ordinal":0,"delta":"SECRET_ASSISTANT_TEXT"}}}
+{"offsetMs":2400,"evt":{"type":"session.execution.succeeded","data":{"sessionID":"ses_opencode00000001"}}}
+{"offsetMs":2450,"evt":{"type":"session.idle","data":{"sessionID":"ses_opencode00000001"}}}
+{"offsetMs":2500,"evt":{"type":"session.deleted","data":{"sessionID":"ses_opencode00000001"}}}
